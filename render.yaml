@@ -11,6 +11,3 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
     autoDeploy: true
-    envVars:
-      - key: PORT
-        value: 8000

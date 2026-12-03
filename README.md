@@ -75,6 +75,53 @@ También puedes compartir una partida: al crear una sala, el botón **Compartir*
 
 ---
 
+## 🤖 App Android (APK)
+
+Además de la PWA hay una app nativa hecha con Capacitor, en `mobile/`.
+
+- La app pide una vez la **dirección del servidor** y la guarda en el teléfono.
+  - En casa: `http://IP-DE-TU-PC:8000`
+  - Publicada: `https://tu-servidor.onrender.com`
+- Detecta sola `http`/`https` y usa `ws`/`wss` para el WebSocket.
+- Oculta la tarjeta de instalación PWA y no registra el service worker.
+- Se puede cambiar el servidor desde el enlace **Servidor:** de la pantalla de inicio.
+
+Compilar:
+
+```powershell
+cd mobile
+node build-www.mjs
+npx cap sync android
+cd android
+.\gradlew.bat assembleDebug
+```
+
+APK resultante: `mobile\android\app\build\outputs\apk\debug\app-debug.apk`.
+Detalles en [`mobile/README.md`](mobile/README.md).
+
+---
+
+## ☁️ Publicar el servidor en Internet (Render)
+
+El proyecto ya incluye `Dockerfile`, `render.yaml` y `Procfile`, así que cualquier
+host con Docker sirve. Con Render (plan gratis):
+
+1. Sube el proyecto a GitHub (ya está en `frank19857/movilchess`).
+2. Entra en <https://dashboard.render.com> con la cuenta de GitHub.
+3. **New + → Blueprint** → elige el repositorio `movilchess` → **Apply**.
+4. Render construye la imagen y te da una URL `https://movilchess-xxxx.onrender.com`.
+5. Comprueba `<URL>/healthz` (debe responder `{"status":"ok"}`).
+6. En la app Android escribe esa URL y pulsa **Conectar**.
+
+Notas del plan gratis:
+
+- El servicio se **duerme** tras ~15 minutos sin visitas; la primera petición tarda
+  unos 30–50 s en despertarlo.
+- Las partidas viven en memoria: si el servicio se reinicia o duerme, se pierden.
+- Un solo proceso (`uvicorn`, sin `--workers`) para que el emparejamiento funcione.
+
+---
+
 ## 🎮 Cómo jugar
 
 | Acción | Cómo |
@@ -107,9 +154,17 @@ movilchess/
 │       ├── offline.html         # Pantalla sin conexión
 │       ├── icons/               # Iconos 192/512/maskable/apple
 │       └── pieces/              # 12 piezas SVG
+├── mobile/                      # App Android (Capacitor)
+│   ├── capacitor.config.json
+│   ├── build-www.mjs            # Copia frontend → www + marca nativa
+│   ├── generate_assets.py       # Iconos y splash Android
+│   ├── android/                 # Proyecto Gradle
+│   └── README.md
 ├── tests/test_app.py            # Pruebas HTTP + WebSocket
 ├── generate_icons.py            # Regenera los iconos con Pillow
 ├── serve.py                     # Arranque + QR + túnel cloudflared
+├── Dockerfile / render.yaml     # Publicación en Render o cualquier host Docker
+├── Procfile
 ├── start.bat / start-tunnel.bat # Atajos para Windows
 ├── requirements.txt
 └── README.md

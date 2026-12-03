@@ -7,6 +7,9 @@ venv/
 *.log
 .DS_Store
 
+# APK generados
+*.apk
+
 # Android / Capacitor
 mobile/node_modules/
 mobile/www/

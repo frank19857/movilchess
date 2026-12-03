@@ -1,0 +1,16 @@
+# Despliegue con un clic en Render (https://render.com).
+# 1. Sube este proyecto a GitHub.
+# 2. En Render: New > Blueprint > elige el repositorio.
+# 3. Render lee este archivo y crea el servicio.
+services:
+  - type: web
+    name: movilchess
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 8000

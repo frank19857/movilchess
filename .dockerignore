@@ -1,0 +1,11 @@
+mobile/node_modules
+mobile/android
+mobile/www
+mobile/assets
+.pytest_cache
+__pycache__
+**/__pycache__
+.git
+.venv
+tests
+start-tunnel.bat

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MovilChess · Ajedrez online</title>
+  <meta name="description" content="Ajedrez online en tiempo real. Juega con un amigo o busca rival, instala la app en tu celular y comparte partidas con un código QR.">
+  <meta name="theme-color" content="#080d18">
+  <meta name="color-scheme" content="dark">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MovilChess">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 3 7.5 21M16.5 3 15 21M4 9h17M3 15h17"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 8a8 8 0 0 1 13.7-4.3L20 6M20 16a8 8 0 0 1-13.7 4.3L4 18"/><path d="M20 3v3h-3M4 21v-3h3"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-handshake" viewBox="0 0 24 24"><path d="m8 12 3-3 3 3 3-3 4 4-6 6-3-3-3 3-4-4 3-3Z"/><path d="M3 9 7 5l3 3M21 9l-4-4-3 3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a9 9 0 0 1 18 0Z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 16V3M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 5-2.6M14 9.4A10 10 0 0 1 19 12M12 19h.01"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 7 4 4 5-7 5 7 4-4-2 12H5L3 7Z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 5.5a3 3 0 0 1 0 5.8M18 20a6 6 0 0 0-2-4.5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5ZM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5ZM16 9l5 6M21 9l-5 6"/></symbol>
+  </svg>
+
+  <div id="net-banner" class="net-banner" role="status" hidden>
+    <svg class="ic"><use href="#i-wifi-off"/></svg>
+    <span id="net-banner-text">Sin conexión. Reconectando…</span>
+  </div>
+
+  <!-- ============================ HOME ============================ -->
+  <section id="view-home" class="view active" aria-label="Inicio">
+    <header class="home-top">
+      <div class="brand">
+        <img src="/static/icons/icon-192.png" class="brand-mark" alt="">
+        <div class="brand-text">
+          <h1>MovilChess</h1>
+          <p>Ajedrez online en tiempo real</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="btn-sound" title="Sonido" aria-label="Activar o desactivar sonido">
+        <svg class="ic"><use href="#i-sound"/></svg>
+      </button>
+    </header>
+
+    <main class="home-main">
+      <section class="hero">
+        <div class="hero-glow"></div>
+        <div class="hero-emblem" aria-hidden="true">♞</div>
+        <h2>Tu próxima partida<br><em>empieza aquí</em></h2>
+        <p>Juega con un amigo o encuentra rival al instante. Sin registro, sin descargas.</p>
+        <div class="hero-chips">
+          <span><i class="live-dot"></i> <b id="online-count">1</b> en línea</span>
+          <span>Partidas ilimitadas</span>
+        </div>
+      </section>
+
+      <div class="name-row">
+        <span class="mini-avatar" id="home-avatar">?</span>
+        <label class="name-field">
+          <span>Tu nombre</span>
+          <input id="input-name" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" placeholder="Jugador">
+        </label>
+        <span class="name-check" id="name-check" aria-hidden="true">
+          <svg class="ic"><use href="#i-check"/></svg>
+        </span>
+      </div>
+
+      <div class="home-actions">
+        <button id="btn-quick" class="btn btn-primary btn-xl">
+          <svg class="ic"><use href="#i-bolt"/></svg>
+          <span>Jugar ahora</span>
+        </button>
+        <div class="split">
+          <button id="btn-create" class="btn btn-soft">
+            <svg class="ic"><use href="#i-plus"/></svg>
+            <span>Crear sala</span>
+          </button>
+          <button id="btn-join" class="btn btn-soft">
+            <svg class="ic"><use href="#i-hash"/></svg>
+            <span>Unirse</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="conn-line">
+        <span id="conn-dot" class="conn-dot"></span>
+        <span id="conn-text">Conectando…</span>
+      </div>
+
+      <button class="server-link" id="btn-server" hidden>
+        Servidor: <span id="server-label">sin configurar</span>
+      </button>
+
+      <button class="qr-card" id="btn-show-qr">
+        <span class="qr-thumb"><img id="home-qr" alt="Código QR de la app"></span>
+        <span class="qr-copy">
+          <strong>Instalar en el celular</strong>
+          <span>Escanea el QR y añádela a tu pantalla de inicio</span>
+        </span>
+        <svg class="ic qr-arrow"><use href="#i-qr"/></svg>
+      </button>
+
+      <p class="fineprint">FastAPI · WebSockets · <span id="app-platform">PWA</span> <span class="dot-sep">·</span> v<span id="app-version">1.0</span></p>
+    </main>
+  </section>
+
+  <!-- ============================ LOBBY ============================ -->
+  <section id="view-lobby" class="view" aria-label="Sala de espera">
+    <header class="topbar">
+      <button class="icon-btn" data-go-home aria-label="Volver">
+        <svg class="ic"><use href="#i-back"/></svg>
+      </button>
+      <h2>Esperando rival</h2>
+      <span class="topbar-spacer"></span>
+    </header>
+
+    <main class="lobby-main">
+      <div class="wait-visual">
+        <div class="wait-ring"></div>
+        <div class="wait-knight">♞</div>
+      </div>
+      <h3 id="lobby-title">Buscando un rival…</h3>
+      <p class="muted" id="lobby-sub">Te emparejaremos con el siguiente jugador.</p>
+
+      <div class="room-box" id="room-box" hidden>
+        <span class="eyebrow">Código de la sala</span>
+        <div class="room-code" id="room-code">ABCDE</div>
+        <div class="split">
+          <button class="btn btn-soft btn-sm" id="btn-copy-code">
+            <svg class="ic"><use href="#i-copy"/></svg><span>Copiar</span>
+          </button>
+          <button class="btn btn-soft btn-sm" id="btn-share-code">
+            <svg class="ic"><use href="#i-share"/></svg><span>Compartir</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="lobby-tip" id="lobby-tip" hidden>
+        Comparte el enlace: tu amigo entrará directo a la partida.
+      </div>
+
+      <button class="btn btn-ghost" id="btn-cancel-queue">Cancelar</button>
+    </main>
+  </section>
+
+  <!-- ============================ GAME ============================ -->
+  <section id="view-game" class="view" aria-label="Partida">
+    <header class="game-top">
+      <button class="icon-btn" id="btn-leave-game" aria-label="Salir de la partida">
+        <svg class="ic"><use href="#i-back"/></svg>
+      </button>
+      <div class="game-meta">
+        <span id="game-mode-label">Partida rápida</span>
+        <span id="game-id" class="muted">#00000000</span>
+      </div>
+      <button class="icon-btn" id="btn-flip" aria-label="Girar tablero">
+        <svg class="ic"><use href="#i-flip"/></svg>
+      </button>
+    </header>
+
+    <div class="game-wrap">
+      <div class="board-column">
+        <div class="player-bar opponent" id="bar-opponent">
+          <span class="avatar" data-avatar>?</span>
+          <div class="pinfo">
+            <div class="pname" data-name>Oponente</div>
+            <div class="pmeta"><span class="conn-dot" data-conn></span><span data-status>En línea</span></div>
+          </div>
+          <div class="captured" data-captured title="Piezas capturadas"></div>
+        </div>
+
+        <div class="board-shell">
+          <div id="board" class="board" role="grid" aria-label="Tablero de ajedrez"></div>
+          <div id="board-overlay" class="board-overlay" hidden>
+            <span id="overlay-text">Reconectando…</span>
+          </div>
+        </div>
+
+        <div class="player-bar me" id="bar-me">
+          <span class="avatar" data-avatar>?</span>
+          <div class="pinfo">
+            <div class="pname" data-name>Tú</div>
+            <div class="pmeta"><span class="conn-dot" data-conn></span><span data-status>Tu turno</span></div>
+          </div>
+          <div class="captured" data-captured title="Piezas capturadas"></div>
+        </div>
+
+        <div class="draw-banner" id="draw-banner" hidden>
+          <span id="draw-text">Tu oponente ofrece tablas.</span>
+          <span class="draw-actions" id="draw-actions">
+            <button class="btn btn-tiny btn-primary" id="btn-accept-draw">Aceptar</button>
+            <button class="btn btn-tiny btn-ghost" id="btn-decline-draw">Rechazar</button>
+          </span>
+        </div>
+
+        <div class="game-actions">
+          <button class="action" id="btn-open-moves">
+            <svg class="ic"><use href="#i-list"/></svg>
+            <span>Movs.</span>
+            <b id="moves-count">0</b>
+          </button>
+          <button class="action" id="btn-open-chat">
+            <svg class="ic"><use href="#i-chat"/></svg>
+            <span>Chat</span>
+            <b id="chat-badge" hidden>0</b>
+          </button>
+          <button class="action" id="btn-offer-draw">
+            <svg class="ic"><use href="#i-handshake"/></svg>
+            <span>Tablas</span>
+          </button>
+          <button class="action danger" id="btn-resign">
+            <svg class="ic"><use href="#i-flag"/></svg>
+            <span>Rendirse</span>
+          </button>
+        </div>
+      </div>
+
+      <aside class="game-side" id="game-side" aria-label="Movimientos y chat">
+        <div class="sheet-grip"></div>
+        <div class="side-top">
+          <h3>Partida</h3>
+          <button class="icon-btn" id="btn-close-side" aria-label="Cerrar panel">
+            <svg class="ic"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <section class="side-section" id="section-moves">
+          <h4>Movimientos</h4>
+          <div id="move-list" class="move-list"><p class="empty">Aún no hay movimientos.</p></div>
+        </section>
+        <section class="side-section chat-section" id="section-chat">
+          <h4>Chat</h4>
+          <div id="chat-list" class="chat-list"><p class="empty">Envía un saludo a tu rival.</p></div>
+          <form id="chat-form" class="chat-form" autocomplete="off">
+            <input id="chat-input" maxlength="200" placeholder="Escribe un mensaje…" enterkeyhint="send">
+            <button class="btn btn-primary btn-tiny" type="submit">Enviar</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+
+  <!-- ============================ MODALES ============================ -->
+  <div class="modal" id="modal-join" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="join-title">
+      <button class="modal-close icon-btn" data-close-modal aria-label="Cerrar">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </button>
+      <span class="modal-emoji">#</span>
+      <h2 id="join-title">Unirse a una sala</h2>
+      <p class="muted">Escribe el código de 5 caracteres que te compartió tu amigo.</p>
+      <input id="join-code" class="code-input" maxlength="5" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
+      <p class="form-error" id="join-error" hidden></p>
+      <button class="btn btn-primary btn-block" id="btn-do-join">Entrar a la partida</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-install" hidden>
+    <div class="modal-card install-card" role="dialog" aria-modal="true" aria-labelledby="install-title">
+      <button class="modal-close icon-btn" data-close-modal aria-label="Cerrar">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </button>
+      <h2 id="install-title">Instala MovilChess</h2>
+      <p class="muted">Escanea el QR con la cámara de tu celular.</p>
+      <div class="qr-frame">
+        <img id="install-qr" alt="Código QR para abrir MovilChess">
+      </div>
+      <div class="url-pill">
+        <span id="install-url">—</span>
+        <button class="icon-btn" id="btn-copy-url" aria-label="Copiar enlace">
+          <svg class="ic"><use href="#i-copy"/></svg>
+        </button>
+      </div>
+      <button class="btn btn-primary btn-block" id="btn-install-native" hidden>
+        <svg class="ic"><use href="#i-download"/></svg>
+        <span>Instalar ahora</span>
+      </button>
+      <p class="secure-note" id="secure-note" hidden></p>
+      <div class="install-help">
+        <details>
+          <summary>Android · Chrome</summary>
+          <p>Abre el enlace y toca el menú <b>⋮</b> → <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>
+        </details>
+        <details>
+          <summary>iPhone · Safari</summary>
+          <p>Toca <b>Compartir</b> <b>⎋</b> → <b>Añadir a pantalla de inicio</b> → <b>Añadir</b>.</p>
+        </details>
+        <details>
+          <summary>¿No aparece “Instalar”?</summary>
+          <p>La instalación completa de PWA requiere HTTPS. Ejecuta <code>py serve.py --tunnel</code> y escanea el QR nuevo. Por HTTP en red local puedes jugar y crear un acceso directo, pero sin modo app.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-server" hidden>
+    <div class="modal-card server-card" role="dialog" aria-modal="true" aria-labelledby="server-title">
+      <div class="server-mark">
+        <svg class="ic"><use href="#i-wifi-off"/></svg>
+      </div>
+      <h2 id="server-title">Conectar con el servidor</h2>
+      <p class="muted">
+        Escribe la dirección del servidor de MovilChess. Si juegas en casa, usa la IP de tu PC;
+        si ya está publicado, usa la URL HTTPS.
+      </p>
+      <label class="name-field">
+        <span>DIRECCIÓN DEL SERVIDOR</span>
+        <input id="server-url" class="text-input" type="url" inputmode="url"
+               placeholder="https://mi-app.onrender.com" autocomplete="off"
+               autocapitalize="off" spellcheck="false">
+      </label>
+      <p class="form-error" id="server-error" hidden></p>
+      <button class="btn btn-primary btn-block" id="btn-save-server">Conectar</button>
+      <p class="server-help">
+        Ejemplos: <code>https://mi-app.onrender.com</code> · <code>http://192.168.1.20:8000</code>
+      </p>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-promotion" hidden>
+    <div class="modal-card promo-card" role="dialog" aria-modal="true" aria-labelledby="promo-title">
+      <h2 id="promo-title">Elige una pieza</h2>
+      <p class="muted">Tu peón llegó a la última fila.</p>
+      <div class="promo-grid" id="promo-grid"></div>
+      <button class="btn btn-ghost btn-block" id="btn-cancel-promo">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-gameover" hidden>
+    <div class="modal-card gameover-card" role="dialog" aria-modal="true" aria-labelledby="go-title">
+      <div class="result-emblem" id="go-emblem">♔</div>
+      <h2 id="go-title">¡Victoria!</h2>
+      <p id="go-sub" class="muted">Jaque mate</p>
+      <div class="go-stats">
+        <div><b id="go-moves">0</b><span>movimientos</span></div>
+        <div><b id="go-captures">0</b><span>capturas</span></div>
+        <div><b id="go-color">—</b><span>tu color</span></div>
+      </div>
+      <p class="rematch-note" id="rematch-note" hidden></p>
+      <button class="btn btn-primary btn-block" id="btn-rematch">
+        <svg class="ic"><use href="#i-flip"/></svg>
+        <span>Revancha</span>
+      </button>
+      <button class="btn btn-soft btn-block" id="btn-gameover-home">Volver al inicio</button>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

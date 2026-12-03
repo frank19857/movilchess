@@ -1,0 +1,13 @@
+{
+  "appId": "com.movilchess.app",
+  "appName": "MovilChess",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#070c16"
+  }
+}

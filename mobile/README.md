@@ -67,10 +67,19 @@ diseño de `generate_icons.py`.
 ## Cambiar el servidor por defecto
 
 La app arranca sin servidor y lo pregunta. Si quieres que un APK ya traiga la
-URL pública configurada, edita `frontend/static/app.js`:
+URL pública configurada (sin escribir nada al abrirlo), compila con `MC_SERVER`:
 
-```js
-server: NATIVE ? (localStorage.getItem(SERVER_KEY) || "https://tu-servidor.com") : "",
+```powershell
+$env:MC_SERVER = "https://movilchess.onrender.com"
+node build-www.mjs
+npx cap sync android
+cd android; .\gradlew.bat assembleDebug
 ```
 
-y vuelve a compilar.
+`build-www.mjs` sustituye `const DEFAULT_SERVER = "";` en `www/static/app.js`
+por la URL indicada. Si el usuario ya guardó otra dirección en el teléfono, se
+respeta la suya; el enlace **Servidor:** de la pantalla de inicio permite
+cambiarla en cualquier momento.
+
+APK ya publicado con `https://movilchess.onrender.com` fija:
+`https://github.com/frank19857/movilchess/releases/latest`

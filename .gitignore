@@ -9,6 +9,7 @@ venv/
 
 # APK generados
 *.apk
+MovilChess-APK-QR.png
 
 # Android / Capacitor
 mobile/node_modules/

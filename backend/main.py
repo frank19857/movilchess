@@ -363,6 +363,34 @@ class GameManager:
     async def send_error(self, client: Client, message: str) -> None:
         await self.send(client, {"type": "error", "message": message})
 
+    # -- presencia (quién está conectado) ---------------------------------- #
+    def presence(self) -> List[dict]:
+        """Jugadores conectados ahora mismo, con su estado."""
+        players: List[dict] = []
+        for client in self.clients.values():
+            if not client.connected:
+                continue
+            if client.game_id and client.game_id in self.games:
+                status = "playing"
+            elif client.id in self.queue:
+                status = "waiting"
+            else:
+                status = "idle"
+            players.append({
+                "id": client.id,
+                "name": client.name,
+                "status": status,
+            })
+        players.sort(key=lambda p: (p["status"] != "playing", p["name"].lower()))
+        return players
+
+    async def broadcast_presence(self) -> None:
+        players = self.presence()
+        payload = {"type": "presence", "players": players, "count": len(players)}
+        for client in list(self.clients.values()):
+            if client.connected:
+                await self.send(client, payload)
+
     def new_room_code(self) -> str:
         for _ in range(50):
             code = "".join(random.choice(ROOM_ALPHABET) for _ in range(5))
@@ -425,6 +453,7 @@ class GameManager:
             else:
                 client.game_id = None
                 client.color = None
+        await self.broadcast_presence()
         return client
 
     def disconnect(self, ws: WebSocket) -> None:
@@ -453,6 +482,8 @@ class GameManager:
                 if game.phase == "playing":
                     self._schedule_abandon(game, color)
                 asyncio.create_task(self._notify_opponent_disconnected(game, color))
+
+        asyncio.create_task(self.broadcast_presence())
 
     async def _notify_opponent_disconnected(self, game: Game, color: str) -> None:
         opponent = self.clients.get(game.id_of(game.opponent_color(color)))
@@ -499,8 +530,10 @@ class GameManager:
                         game.black_name = client.name
                     await self.send_state(game, "names")
             await self.send(client, {"type": "name_updated", "name": client.name})
+            await self.broadcast_presence()
             return
 
+        presence_changed = True
         if kind in ("quick_match", "find_game"):
             await self.quick_match(client)
         elif kind == "create_room":
@@ -510,23 +543,34 @@ class GameManager:
         elif kind == "cancel_queue":
             await self.cancel_queue(client)
         elif kind == "move":
+            presence_changed = False
             await self.handle_move(client, data)
         elif kind == "resign":
+            presence_changed = False
             await self.handle_resign(client)
         elif kind == "draw_offer":
+            presence_changed = False
             await self.handle_draw_offer(client)
         elif kind == "draw_accept":
+            presence_changed = False
             await self.handle_draw_response(client, True)
         elif kind == "draw_decline":
+            presence_changed = False
             await self.handle_draw_response(client, False)
         elif kind == "chat":
+            presence_changed = False
             await self.handle_chat(client, data)
         elif kind == "rematch":
+            presence_changed = False
             await self.handle_rematch(client)
         elif kind == "leave":
             await self.leave_game(client)
         else:
+            presence_changed = False
             await self.send_error(client, "Acción desconocida.")
+
+        if presence_changed:
+            await self.broadcast_presence()
 
     # -- emparejamiento ---------------------------------------------------- #
     def _active(self, client_id: str) -> bool:

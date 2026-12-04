@@ -8,6 +8,9 @@
 
   const NATIVE = !!window.__MC_APP__;
   const SERVER_KEY = "movilchess.server";
+  // El compilador del APK puede reemplazar esta línea con la URL pública
+  // (mobile/build-www.mjs, variable MC_SERVER) para que no haya que escribirla.
+  const DEFAULT_SERVER = "";
 
   const LS = {
     id: "movilchess.clientId",
@@ -18,7 +21,7 @@
   const FILES = "abcdefgh";
 
   const state = {
-    server: NATIVE ? (localStorage.getItem(SERVER_KEY) || "") : "",
+    server: NATIVE ? (localStorage.getItem(SERVER_KEY) || normalizeServer(DEFAULT_SERVER) || "") : "",
     clientId: localStorage.getItem(LS.id) || makeId(),
     name: localStorage.getItem(LS.name) || "",
     sound: localStorage.getItem(LS.sound) !== "0",
@@ -61,6 +64,7 @@
       "btn-server", "server-label", "server-url", "server-error", "btn-save-server", "app-platform",
       "name-check", "btn-sound", "btn-quick", "btn-create", "btn-join",
       "btn-show-qr", "home-qr", "app-version", "online-count",
+      "presence", "presence-count", "presence-list",
       "lobby-title", "lobby-sub", "room-box", "room-code", "lobby-tip",
       "btn-copy-code", "btn-share-code", "btn-cancel-queue",
       "game-side", "sheet-backdrop", "board", "board-overlay", "overlay-text",
@@ -438,6 +442,9 @@
       case "name_updated":
         break;
       case "pong":
+        break;
+      case "presence":
+        renderPresence(msg.players);
         break;
       default:
         break;
@@ -1144,8 +1151,14 @@
   }
 
   // --------------------------------------------------------------------- //
-  // Estadísticas
+  // Estadísticas y presencia
   // --------------------------------------------------------------------- //
+
+  const PRESENCE_LABEL = {
+    playing: "Jugando ahora",
+    waiting: "Buscando rival",
+    idle: "En la app",
+  };
 
   async function loadStats() {
     try {
@@ -1154,6 +1167,30 @@
       const stats = await response.json();
       el.onlineCount.textContent = String(Math.max(1, stats.players || 1));
     } catch (_) { /* offline */ }
+  }
+
+  function renderPresence(players) {
+    const list = Array.isArray(players) ? players : [];
+    if (el.onlineCount) el.onlineCount.textContent = String(Math.max(1, list.length));
+    if (!el.presence) return;
+    el.presence.hidden = list.length === 0;
+    if (el.presenceCount) el.presenceCount.textContent = String(list.length);
+
+    const frag = document.createDocumentFragment();
+    list.forEach((player) => {
+      const status = PRESENCE_LABEL[player.status] ? player.status : "idle";
+      const chip = document.createElement("li");
+      chip.className = `presence-chip is-${status}`;
+      chip.title = PRESENCE_LABEL[status];
+      const dot = document.createElement("i");
+      dot.className = "presence-dot";
+      const name = document.createElement("span");
+      const isMe = player.id === state.clientId;
+      name.textContent = isMe ? `${player.name} (tú)` : player.name;
+      chip.append(dot, name);
+      frag.appendChild(chip);
+    });
+    el.presenceList.replaceChildren(frag);
   }
 
   // --------------------------------------------------------------------- //

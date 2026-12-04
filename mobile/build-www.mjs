@@ -32,4 +32,18 @@ await writeFile(
   "utf8"
 );
 
+// Servidor por defecto del APK: MC_SERVER=https://mi-app.onrender.com
+const server = (process.env.MC_SERVER || "").trim().replace(/\/+$/, "");
+if (server) {
+  const appPath = join(out, "static", "app.js");
+  let js = await readFile(appPath, "utf8");
+  const slot = 'const DEFAULT_SERVER = "";';
+  if (!js.includes(slot)) {
+    throw new Error("No se encontró DEFAULT_SERVER en app.js");
+  }
+  js = js.replace(slot, `const DEFAULT_SERVER = ${JSON.stringify(server)};`);
+  await writeFile(appPath, js, "utf8");
+  console.log(`Servidor por defecto: ${server}`);
+}
+
 console.log("www/ listo (build nativo)");

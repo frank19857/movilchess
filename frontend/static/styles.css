@@ -1529,3 +1529,99 @@ body::before {
   font-size: 0.68rem;
   overflow-wrap: anywhere;
 }
+
+/* ==========================================================================
+   Presencia: quién está conectado
+   ========================================================================== */
+
+.presence {
+  margin: 12px 0 0;
+  padding: 10px 12px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(17, 29, 49, 0.55);
+  border: 1px solid var(--line);
+}
+
+.presence-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.presence-title {
+  color: var(--faint);
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.presence-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.presence-list {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0 0 2px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.presence-list::-webkit-scrollbar { display: none; }
+
+.presence-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  max-width: 46vw;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(7, 13, 24, 0.6);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.presence-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.presence-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.presence-chip.is-playing {
+  color: var(--gold);
+  border-color: rgba(242, 189, 92, 0.28);
+}
+
+.presence-chip.is-playing .presence-dot { background: var(--gold); }
+
+.presence-chip.is-waiting .presence-dot {
+  background: var(--mint);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+.presence-chip.is-idle .presence-dot {
+  background: var(--mint);
+  opacity: 0.5;
+}

@@ -1,7 +1,7 @@
 /* MovilChess · service worker
    App shell offline + actualización en segundo plano. */
 
-const VERSION = "movilchess-v8";
+const VERSION = "movilchess-v9";
 const SHELL_CACHE = `${VERSION}-shell`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -92,21 +92,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Estáticos: cache primero + actualización en segundo plano.
+  // Estáticos: red primero para recibir cada actualización al instante;
+  // si no hay conexión, se usa la copia cacheada.
   if (isStatic(url)) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const network = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              const copy = response.clone();
-              caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-            }
-            return response;
-          })
-          .catch(() => null);
-        return cached || network || Response.error();
-      })
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request, { ignoreSearch: true });
+          return cached || Response.error();
+        })
     );
   }
 });

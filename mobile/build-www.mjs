@@ -19,7 +19,7 @@ await cp(
 
 const indexPath = join(out, "index.html");
 const html = await readFile(indexPath, "utf8");
-const marker = '<script src="/static/app.js" defer></script>';
+const marker = '<script src="/static/app.js?v=1.3.0" defer></script>';
 if (!html.includes(marker)) {
   throw new Error("No se encontró el script de app.js en index.html");
 }

@@ -19,6 +19,7 @@
   };
 
   const FILES = "abcdefgh";
+  const ASSET_VERSION = "1.3.0";
   const BOT_LABELS = { easy: "Fácil", normal: "Normal", hard: "Difícil" };
 
   const state = {
@@ -613,7 +614,7 @@
     holder.innerHTML = "";
     list.forEach((type) => {
       const img = document.createElement("img");
-      img.src = `/static/pieces/${opponentChar}${type}.svg`;
+      img.src = `/static/pieces/${opponentChar}${type}.svg?v=${ASSET_VERSION}`;
       img.alt = type;
       img.loading = "lazy";
       holder.appendChild(img);
@@ -699,7 +700,7 @@
       if (piece) {
         const img = document.createElement("img");
         img.className = "piece";
-        img.src = `/static/pieces/${piece}.svg`;
+        img.src = `/static/pieces/${piece}.svg?v=${ASSET_VERSION}`;
         img.alt = "";
         img.draggable = false;
         img.decoding = "async";
@@ -814,7 +815,7 @@
       btn.className = "promo-btn";
       btn.setAttribute("aria-label", label);
       const img = document.createElement("img");
-      img.src = `/static/pieces/${colorChar}${type}.svg`;
+      img.src = `/static/pieces/${colorChar}${type}.svg?v=${ASSET_VERSION}`;
       img.alt = label;
       btn.appendChild(img);
       btn.addEventListener("click", () => {

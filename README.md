@@ -128,7 +128,7 @@ Notas del plan gratis:
 | Acción | Cómo |
 |---|---|
 | Contra la máquina | **Jugar contra la máquina** → elige nivel y color |
-| Partida rápida | **Jugar ahora** |
+| Partida rápida | **Buscar rival online** |
 | Jugar con un amigo | **Crear sala** → comparte el código/enlace → el amigo pulsa **Unirse** |
 | Mover | Toca una pieza y luego la casilla destino |
 | Promocionar | Elige reina, torre, alfil o caballo |

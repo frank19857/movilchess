@@ -267,3 +267,9 @@ py generate_icons.py
 ## 📄 Licencia
 
 MIT. Úsalo, modifícalo y compártelo.
+
+### Créditos de las piezas
+
+Las piezas SVG son el set **cburnett** de Colin M. L. Burnett, usado por
+[lichess](https://github.com/lichess-org/lila/tree/master/public/piece/cburnett),
+con licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

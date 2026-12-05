@@ -46,7 +46,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "frontend" / "static"
 INDEX_FILE = BASE_DIR / "frontend" / "index.html"
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 ABANDON_GRACE_SECONDS = 60
 MAX_NAME_LEN = 16
 MAX_CHAT_LEN = 200

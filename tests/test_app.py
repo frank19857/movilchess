@@ -328,6 +328,56 @@ def test_leave_and_opponent_notified():
 
 
 # --------------------------------------------------------------------------- #
+# Contra la máquina
+# --------------------------------------------------------------------------- #
+
+def test_play_against_machine():
+    with client.websocket_connect("/ws") as ws:
+        hello(ws, "bot-player", "Ana")
+        ws.send_json({"type": "play_bot", "level": "easy", "color": "white"})
+        state = recv(ws, "state")
+        game = state["game"]
+        assert game["mode"] == "bot"
+        assert game["bot"] is True
+        assert game["you"] == "white"
+        assert game["opponent"]["name"].startswith("Máquina")
+        assert game["opponent"]["connected"] is True
+        assert game["phase"] == "playing"
+
+        # Al mover el humano, la máquina responde sola.
+        ws.send_json({"type": "move", "uci": "e2e4"})
+        for _ in range(80):
+            message = ws.receive_json()
+            if message.get("type") == "state" and message["game"]["moveCount"] >= 2:
+                final = message["game"]
+                assert final["moves"][0] == "e4"
+                assert final["turn"] == "white"
+                assert len(final["moves"]) == 2
+                break
+        else:
+            raise AssertionError("La máquina no respondió a la jugada")
+
+
+def test_bot_rematch_swaps_colors():
+    with client.websocket_connect("/ws") as ws:
+        hello(ws, "bot-rematch", "Ana")
+        ws.send_json({"type": "play_bot", "level": "easy", "color": "white"})
+        first = recv(ws, "state")["game"]
+        assert first["you"] == "white"
+
+        ws.send_json({"type": "resign"})
+        over = recv(ws, "state")["game"]
+        assert over["phase"] == "finished"
+        assert over["result"] == "black"
+
+        ws.send_json({"type": "rematch"})
+        again = recv(ws, "state")["game"]
+        assert again["id"] != first["id"]
+        assert again["mode"] == "bot"
+        assert again["you"] == "black"
+
+
+# --------------------------------------------------------------------------- #
 # Reglas especiales
 # --------------------------------------------------------------------------- #
 

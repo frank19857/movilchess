@@ -1,6 +1,6 @@
 # ♞ MovilChess
 
-Ajedrez online en tiempo real, pensado para el celular. **PWA instalable**, backend **FastAPI + WebSockets**, reglas completas de ajedrez y emparejamiento por **código QR**.
+Ajedrez online en tiempo real **o contra la máquina**, pensado para el celular. **PWA instalable**, backend **FastAPI + WebSockets**, reglas completas de ajedrez y emparejamiento por **código QR**.
 
 ![PWA](https://img.shields.io/badge/PWA-instalable-5ce0b3)
 ![FastAPI](https://img.shields.io/badge/FastAPI-WebSockets-009688)
@@ -10,6 +10,7 @@ Ajedrez online en tiempo real, pensado para el celular. **PWA instalable**, back
 
 ## ✨ Qué incluye
 
+- **Contra la máquina**: juega solo, sin esperar a que haya alguien conectado. Tres niveles (fácil, normal, difícil) y eliges blancas, negras o al azar.
 - **Partida rápida**: emparejamiento automático con otro jugador conectado.
 - **Salas privadas**: crea una sala, comparte el código o el enlace y juega con un amigo.
 - **Reglas reales** con `python-chess`: enroque, al paso, promoción, jaque, jaque mate, ahogado, material insuficiente y repeticiones.
@@ -126,13 +127,14 @@ Notas del plan gratis:
 
 | Acción | Cómo |
 |---|---|
+| Contra la máquina | **Jugar contra la máquina** → elige nivel y color |
 | Partida rápida | **Jugar ahora** |
 | Jugar con un amigo | **Crear sala** → comparte el código/enlace → el amigo pulsa **Unirse** |
 | Mover | Toca una pieza y luego la casilla destino |
 | Promocionar | Elige reina, torre, alfil o caballo |
-| Tablas | **Tablas** → el rival acepta o rechaza |
+| Tablas | **Tablas** → el rival acepta o rechaza (la máquina acepta si va perdiendo) |
 | Rendirse | **Rendirse** |
-| Revancha | Al terminar, **Revancha** (ambos deben aceptar) |
+| Revancha | Al terminar, **Revancha** (contra la máquina empieza al instante) |
 
 Consejo: en el celular, el botón **Movs.** abre el historial y **Chat** el panel de mensajes.
 
@@ -143,7 +145,8 @@ Consejo: en el celular, el botón **Movs.** abre el historial y **Chat** el pane
 ```
 movilchess/
 ├── backend/
-│   └── main.py                  # FastAPI, WebSockets, reglas y estado de partidas
+│   ├── main.py                  # FastAPI, WebSockets, reglas y estado de partidas
+│   └── bot.py                   # Motor de la máquina (negamax + alfa-beta)
 ├── frontend/
 │   ├── index.html               # Interfaz (una sola página)
 │   └── static/
@@ -202,6 +205,7 @@ Endpoint: `ws://<host>/ws` (o `wss://` con HTTPS).
 { "type": "quick_match" }
 { "type": "create_room" }
 { "type": "join_room", "code": "ABCDE" }
+{ "type": "play_bot", "level": "easy|normal|hard", "color": "white|black|random" }
 { "type": "cancel_queue" }
 { "type": "move", "uci": "e2e4" }          // promoción: "e7e8q"
 { "type": "resign" }
@@ -216,7 +220,7 @@ Endpoint: `ws://<host>/ws` (o `wss://` con HTTPS).
 **Servidor → cliente**
 
 ```jsonc
-{ "type": "welcome", "clientId": "...", "version": "1.0.0" }
+{ "type": "welcome", "clientId": "...", "version": "1.2.0" }
 { "type": "queued", "mode": "quick|room", "code": "ABCDE" }
 { "type": "state", "event": "start|move|resume|gameover|draw_offer|...", "game": { ... } }
 { "type": "chat", "message": { "from": "white", "name": "Ana", "text": "hola", "ts": 0 } }
@@ -226,9 +230,9 @@ Endpoint: `ws://<host>/ws` (o `wss://` con HTTPS).
 { "type": "rematch_offered" } | { "type": "rematch_waiting" }
 ```
 
-El objeto `game` incluye FEN, turno, lista de movimientos SAN, movimientos legales (solo para quien debe mover), última jugada, jaque, capturas y estado.
+El objeto `game` incluye FEN, turno, lista de movimientos SAN, movimientos legales (solo para quien debe mover), última jugada, jaque, capturas y estado. En las partidas contra la máquina añade `bot: true` y `botLevel`.
 
-La validación **siempre ocurre en el servidor**; el cliente solo usa la lista de movimientos legales para resaltar casillas.
+La validación **siempre ocurre en el servidor**; el cliente solo usa la lista de movimientos legales para resaltar casillas. En el modo máquina, el servidor calcula y aplica su jugada en segundo plano.
 
 ---
 
@@ -239,7 +243,7 @@ py -m pip install -r requirements-dev.txt
 py -m pytest -q
 ```
 
-Cubren: assets PWA, QR, emparejamiento, salas, movimientos legales/ilegales, jaque mate, rendición, tablas, revancha, chat y reconexión.
+Cubren: assets PWA, QR, emparejamiento, salas, movimientos legales/ilegales, jaque mate, rendición, tablas, revancha, chat, reconexión y partida contra la máquina.
 
 ---
 

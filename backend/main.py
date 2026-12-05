@@ -29,6 +29,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+try:  # Al ejecutar como paquete (uvicorn backend.main:app)
+    from backend.bot import choose_move as bot_choose_move
+    from backend.bot import evaluate as bot_evaluate
+    from backend.bot import level_label as bot_level_label
+except ImportError:  # Al ejecutar backend/main.py directamente
+    from bot import choose_move as bot_choose_move
+    from bot import evaluate as bot_evaluate
+    from bot import level_label as bot_level_label
+
 # --------------------------------------------------------------------------- #
 # Configuración
 # --------------------------------------------------------------------------- #
@@ -37,11 +46,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "frontend" / "static"
 INDEX_FILE = BASE_DIR / "frontend" / "index.html"
 
-VERSION = "1.0.0"
+VERSION = "1.2.0"
 ABANDON_GRACE_SECONDS = 60
 MAX_NAME_LEN = 16
 MAX_CHAT_LEN = 200
 ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+BOT_LEVELS = ("easy", "normal", "hard")
 
 # La URL pública se rellena cuando se ejecuta `serve.py --tunnel`.
 runtime: Dict[str, Any] = {
@@ -199,6 +209,10 @@ class Game:
     captured: Dict[str, List[str]] = field(default_factory=lambda: {"white": [], "black": []})
     started_at: float = field(default_factory=time.time)
     abandon_tasks: Dict[str, asyncio.Task] = field(default_factory=dict)
+    bot: bool = False
+    bot_level: Optional[str] = None
+    bot_color: Optional[str] = None
+    bot_task: Optional[asyncio.Task] = None
 
     # -- helpers ----------------------------------------------------------- #
     def id_of(self, color: str) -> str:
@@ -234,6 +248,8 @@ class Game:
             "id": self.id,
             "mode": self.mode,
             "roomCode": self.room_code,
+            "bot": self.bot,
+            "botLevel": self.bot_level,
             "fen": self.board.fen(),
             "you": color,
             "turn": "white" if self.board.turn else "black",
@@ -320,6 +336,8 @@ class Game:
             if task is not current:
                 task.cancel()
         self.abandon_tasks.clear()
+        if self.bot_task and self.bot_task is not current and not self.bot_task.done():
+            self.bot_task.cancel()
 
 
 # --------------------------------------------------------------------------- #
@@ -443,6 +461,8 @@ class GameManager:
                     if task:
                         task.cancel()
                     await self.send_state(game, "resume")
+                    if game.bot:
+                        self.schedule_bot_move(game)
                     if was_offline:
                         opponent = self.clients.get(game.id_of(game.opponent_color(color)))
                         if opponent:
@@ -540,6 +560,8 @@ class GameManager:
             await self.create_room(client)
         elif kind == "join_room":
             await self.join_room(client, data.get("code"))
+        elif kind == "play_bot":
+            await self.play_bot(client, data)
         elif kind == "cancel_queue":
             await self.cancel_queue(client)
         elif kind == "move":
@@ -598,6 +620,99 @@ class GameManager:
                 "mode": "quick",
                 "message": "Buscando rival…",
             })
+
+    # -- contra la máquina -------------------------------------------------- #
+    async def play_bot(self, client: Client, data: dict) -> None:
+        """Inicia una partida contra la máquina (sin rival humano)."""
+        if client.game_id:
+            game = self.games.get(client.game_id)
+            if game:
+                await self.send_state(game, "resume")
+                return
+            client.game_id = None
+            client.color = None
+
+        if client.id in self.queue:
+            self.queue.remove(client.id)
+        for code, host_id in list(self.rooms.items()):
+            if host_id == client.id:
+                del self.rooms[code]
+
+        level = str(data.get("level") or "normal").lower()
+        if level not in BOT_LEVELS:
+            level = "normal"
+        color = data.get("color")
+        if color not in ("white", "black"):
+            color = random.choice(("white", "black"))
+        await self.create_bot_game(client, level, color)
+
+    async def create_bot_game(self, client: Client, level: str, player_color: str) -> Game:
+        game_id = uuid.uuid4().hex[:8]
+        bot_id = f"bot-{game_id}"
+        bot_color = "black" if player_color == "white" else "white"
+        bot_name = f"Máquina ({bot_level_label(level)})"
+
+        if player_color == "white":
+            white_id, white_name, black_id, black_name = client.id, client.name, bot_id, bot_name
+        else:
+            white_id, white_name, black_id, black_name = bot_id, bot_name, client.id, client.name
+
+        game = Game(
+            id=game_id,
+            white_id=white_id,
+            black_id=black_id,
+            white_name=white_name,
+            black_name=black_name,
+            mode="bot",
+            bot=True,
+            bot_level=level,
+            bot_color=bot_color,
+        )
+        self.games[game.id] = game
+        client.game_id, client.color = game.id, player_color
+
+        await self.send_state(game, "start")
+        self.schedule_bot_move(game)
+        return game
+
+    def schedule_bot_move(self, game: Game) -> None:
+        """Programa la jugada de la máquina si le toca mover."""
+        if not game.bot or game.phase != "playing":
+            return
+        if game.board.turn != (game.bot_color == "white"):
+            return
+        if game.bot_task and not game.bot_task.done():
+            game.bot_task.cancel()
+        game.bot_task = asyncio.create_task(self._bot_play(game))
+
+    async def _bot_play(self, game: Game) -> None:
+        try:
+            # Pequeña pausa: se siente como un rival pensando y deja ver el
+            # último movimiento antes de la respuesta.
+            await asyncio.sleep(0.45 + random.random() * 0.55)
+            if self.games.get(game.id) is not game or game.phase != "playing":
+                return
+            if not game.bot or game.board.turn != (game.bot_color == "white"):
+                return
+
+            move = await asyncio.to_thread(
+                bot_choose_move,
+                game.board.copy(stack=False),
+                game.bot_level or "normal",
+            )
+            if move is None:
+                return
+            if self.games.get(game.id) is not game or game.phase != "playing":
+                return
+            if game.board.turn != (game.bot_color == "white"):
+                return
+
+            game.apply_move(game.bot_color, move.uci())
+            await self.send_state(game, "move" if game.phase == "playing" else "gameover")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            pass
 
     async def create_room(self, client: Client) -> None:
         if client.game_id:
@@ -716,6 +831,8 @@ class GameManager:
                     uci += str(promotion)[0].lower()
             game.apply_move(color, str(uci))
             await self.send_state(game, "move" if game.phase == "playing" else "gameover")
+            if game.bot and game.phase == "playing":
+                self.schedule_bot_move(game)
         except GameError as exc:
             await self.send_error(client, str(exc))
 
@@ -744,9 +861,33 @@ class GameManager:
             return
         game.draw_offer = color
         await self.send_state(game, "draw_offer")
+        if game.bot:
+            asyncio.create_task(self._bot_draw_response(game, color))
+            return
         opponent = self.clients.get(game.id_of(game.opponent_color(color)))
         if opponent:
             await self.send(opponent, {"type": "draw_offered", "from": color})
+
+    async def _bot_draw_response(self, game: Game, player_color: str) -> None:
+        """La máquina acepta tablas solo si va perdiendo claramente."""
+        try:
+            await asyncio.sleep(0.85)
+            if self.games.get(game.id) is not game or game.phase != "playing":
+                return
+            if game.draw_offer != player_color:
+                return
+            score = bot_evaluate(game.board.copy(stack=False))
+            bot_score = score if game.board.turn == (game.bot_color == "white") else -score
+            if bot_score <= -150:
+                game.finish("draw", "agreement")
+                await self.send_state(game, "gameover")
+            else:
+                game.draw_offer = None
+                await self.send_state(game, "draw_declined")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            pass
 
     async def handle_draw_response(self, client: Client, accept: bool) -> None:
         try:
@@ -797,6 +938,20 @@ class GameManager:
         color = game.color_of(client.id)
         if not color:
             return
+        if game.bot:
+            # Revancha inmediata: cambia de color y empieza otra partida.
+            level = game.bot_level or "normal"
+            game.rematch.add(color)
+            if game.bot_task and not game.bot_task.done():
+                game.bot_task.cancel()
+            self.games.pop(game.id, None)
+            client.game_id = None
+            client.color = None
+            try:
+                await self.create_bot_game(client, level, game.opponent_color(color))
+            except GameError as exc:
+                await self.send_error(client, str(exc))
+            return
         game.rematch.add(color)
 
         if len(game.rematch) < 2:
@@ -839,6 +994,8 @@ class GameManager:
             task = game.abandon_tasks.pop(color, None) if color else None
             if task:
                 task.cancel()
+            if game.bot_task and not game.bot_task.done():
+                game.bot_task.cancel()
 
         old_game_id = client.game_id
         client.game_id = None

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "MovilChess · Ajedrez online",
   "short_name": "MovilChess",
-  "description": "Juega al ajedrez online en tiempo real. Emparejamiento rápido, salas privadas, chat y PWA instalable.",
+  "description": "Juega al ajedrez online o contra la máquina. Emparejamiento rápido, salas privadas, chat y PWA instalable.",
   "lang": "es",
   "dir": "ltr",
   "start_url": "/?source=pwa",
@@ -38,6 +38,12 @@
       "name": "Partida rápida",
       "short_name": "Jugar",
       "url": "/?quick=1",
+      "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Contra la máquina",
+      "short_name": "Máquina",
+      "url": "/?bot=1",
       "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

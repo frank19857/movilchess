@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Ajedrez online en tiempo real o contra la máquina. Juega con un amigo, busca rival, instala la app en tu celular y comparte partidas con un código QR.">
   <title>MovilChess · Ajedrez online</title>
-  <meta name="description" content="Ajedrez online en tiempo real. Juega con un amigo o busca rival, instala la app en tu celular y comparte partidas con un código QR.">
   <meta name="theme-color" content="#080d18">
   <meta name="color-scheme" content="dark">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -37,6 +37,7 @@
     <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 5-2.6M14 9.4A10 10 0 0 1 19 12M12 19h.01"/></symbol>
     <symbol id="i-crown" viewBox="0 0 24 24"><path d="m3 7 4 4 5-7 5 7 4-4-2 12H5L3 7Z"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 5.5a3 3 0 0 1 0 5.8M18 20a6 6 0 0 0-2-4.5"/></symbol>
+    <symbol id="i-robot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3.2"/><path d="M12 4.5V8M8.5 4.5h7"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M9.5 16.2h5"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5ZM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
     <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5ZM16 9l5 6M21 9l-5 6"/></symbol>
   </svg>
@@ -66,7 +67,7 @@
         <div class="hero-glow"></div>
         <div class="hero-emblem" aria-hidden="true">♞</div>
         <h2>Tu próxima partida<br><em>empieza aquí</em></h2>
-        <p>Juega con un amigo o encuentra rival al instante. Sin registro, sin descargas.</p>
+        <p>Juega con un amigo, contra la máquina o encuentra rival al instante. Sin registro, sin descargas.</p>
         <div class="hero-chips">
           <span><i class="live-dot"></i> <b id="online-count">1</b> en línea</span>
           <span>Partidas ilimitadas</span>
@@ -99,6 +100,13 @@
             <span>Unirse</span>
           </button>
         </div>
+        <button id="btn-bot" class="btn btn-bot">
+          <span class="bot-badge"><svg class="ic"><use href="#i-robot"/></svg></span>
+          <span class="bot-copy">
+            <strong>Jugar contra la máquina</strong>
+            <small>Sin esperar a nadie · elige nivel</small>
+          </span>
+        </button>
       </div>
 
       <div class="conn-line">
@@ -165,6 +173,11 @@
       <div class="lobby-tip" id="lobby-tip" hidden>
         Comparte el enlace: tu amigo entrará directo a la partida.
       </div>
+
+      <button class="btn btn-soft btn-sm lobby-bot" id="btn-lobby-bot">
+        <svg class="ic"><use href="#i-robot"/></svg>
+        <span>Jugar contra la máquina</span>
+      </button>
 
       <button class="btn btn-ghost" id="btn-cancel-queue">Cancelar</button>
     </main>
@@ -351,6 +364,39 @@
       <p class="muted">Tu peón llegó a la última fila.</p>
       <div class="promo-grid" id="promo-grid"></div>
       <button class="btn btn-ghost btn-block" id="btn-cancel-promo">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-bot" hidden>
+    <div class="modal-card bot-card" role="dialog" aria-modal="true" aria-labelledby="bot-title">
+      <button class="modal-close icon-btn" data-close-modal aria-label="Cerrar">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </button>
+      <div class="bot-mark">
+        <svg class="ic"><use href="#i-robot"/></svg>
+      </div>
+      <h2 id="bot-title">Jugar contra la máquina</h2>
+      <p class="muted">Elige el nivel y con qué piezas quieres jugar.</p>
+
+      <span class="eyebrow">NIVEL</span>
+      <div class="seg" id="bot-level" role="group" aria-label="Nivel de la máquina">
+        <button type="button" data-level="easy">Fácil</button>
+        <button type="button" data-level="normal" class="active">Normal</button>
+        <button type="button" data-level="hard">Difícil</button>
+      </div>
+
+      <span class="eyebrow">TUS PIEZAS</span>
+      <div class="seg" id="bot-color" role="group" aria-label="Color de tus piezas">
+        <button type="button" data-color="white">Blancas</button>
+        <button type="button" data-color="black">Negras</button>
+        <button type="button" data-color="random" class="active">Aleatorio</button>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="btn-start-bot">
+        <svg class="ic"><use href="#i-bolt"/></svg>
+        <span>Empezar partida</span>
+      </button>
+      <p class="bot-note">La máquina juega en el servidor: no necesitas que haya nadie más conectado.</p>
     </div>
   </div>
 

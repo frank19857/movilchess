@@ -12,7 +12,7 @@ import qrcode
 from qrcode.constants import ERROR_CORRECT_M
 
 DEFAULT_URL = (
-    "https://github.com/frank19857/movilchess/releases/download/v1.1/MovilChess-1.1.apk"
+    "https://github.com/frank19857/movilchess/releases/download/v1.2/MovilChess-1.2.apk"
 )
 
 ROOT = Path(__file__).resolve().parent.parent

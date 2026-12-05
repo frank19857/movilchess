@@ -19,6 +19,7 @@
   };
 
   const FILES = "abcdefgh";
+  const BOT_LABELS = { easy: "Fácil", normal: "Normal", hard: "Difícil" };
 
   const state = {
     server: NATIVE ? (localStorage.getItem(SERVER_KEY) || normalizeServer(DEFAULT_SERVER) || "") : "",
@@ -47,6 +48,8 @@
     gameOverShownFor: null,
     wakeLock: null,
     lastConnState: "connecting",
+    botLevel: "normal",
+    botColor: "random",
   };
 
   localStorage.setItem(LS.id, state.clientId);
@@ -63,6 +66,8 @@
       "net-banner", "net-banner-text", "conn-dot", "conn-text", "input-name", "home-avatar",
       "btn-server", "server-label", "server-url", "server-error", "btn-save-server", "app-platform",
       "name-check", "btn-sound", "btn-quick", "btn-create", "btn-join",
+      "btn-bot", "btn-lobby-bot", "modal-bot", "bot-level", "bot-color", "btn-start-bot",
+      "section-chat",
       "btn-show-qr", "home-qr", "app-version", "online-count",
       "presence", "presence-count", "presence-list",
       "lobby-title", "lobby-sub", "room-box", "room-code", "lobby-tip",
@@ -461,6 +466,8 @@
     } else if (action.type === "quick") {
       send({ type: "quick_match" });
       showLobby({ mode: "quick", message: "Buscando rival…" });
+    } else if (action.type === "bot") {
+      openBotModal();
     }
   }
 
@@ -500,6 +507,8 @@
       vibrate(20);
     } else if (event === "resume") {
       toast("Partida recuperada", "success", 2000);
+    } else if (event === "draw_declined") {
+      toast(game.bot ? "La máquina rechaza las tablas" : "Tu rival rechaza las tablas");
     }
 
     if (event === "move" && previous && game.moveCount > previous.moveCount) {
@@ -528,10 +537,16 @@
     const game = state.game;
     if (!game) return;
 
-    el.gameModeLabel.textContent =
-      game.mode === "room" ? "Sala privada" :
-      game.mode === "rematch" ? "Revancha" : "Partida rápida";
+    el.gameModeLabel.textContent = game.bot
+      ? `Máquina · ${BOT_LABELS[game.botLevel] || "Normal"}`
+      : game.mode === "room" ? "Sala privada" :
+        game.mode === "rematch" ? "Revancha" : "Partida rápida";
     el.gameId.textContent = "#" + game.id;
+
+    // La máquina no escribe: ocultamos el chat en estas partidas.
+    el.btnOpenChat.hidden = !!game.bot;
+    el.btnOpenChat.parentElement.classList.toggle("no-chat", !!game.bot);
+    if (el.sectionChat) el.sectionChat.hidden = !!game.bot;
 
     renderPlayers();
     renderBoard();
@@ -580,7 +595,10 @@
     else if (game.phase === "finished") status = { text: "Partida terminada", kind: "" };
     else if (game.inCheck && game.turn === player.color) status = { text: "¡Jaque!", kind: "alert" };
     else if (game.turn === player.color) status = { text: isMe ? "Tu turno" : "Pensando…", kind: "think" };
-    else status = { text: isMe ? "En espera" : "En línea", kind: isMe ? "" : "on" };
+    else status = {
+      text: isMe ? "En espera" : (game.bot ? "Esperando tu jugada" : "En línea"),
+      kind: isMe ? "" : "on",
+    };
 
     bar.querySelector("[data-status]").textContent = status.text;
     const dot = bar.querySelector("[data-conn]");
@@ -941,7 +959,7 @@
       css = "win";
     } else {
       title = "Derrota";
-      sub = game.reasonLabel || "Tu rival ha ganado";
+      sub = game.reasonLabel || (game.bot ? "La máquina ha ganado" : "Tu rival ha ganado");
       emblem = "♚";
       css = "lose";
     }
@@ -1027,10 +1045,12 @@
     el.lobbyTip.hidden = mode !== "room";
     el.lobbyTitle.textContent =
       mode === "room" ? "Sala lista" :
-      mode === "joining" ? "Entrando a la sala…" : "Buscando un rival…";
+      mode === "joining" ? "Entrando a la sala…" :
+      mode === "bot" ? "Preparando la máquina…" : "Buscando un rival…";
     el.lobbySub.textContent =
       mode === "room" ? "Comparte el código con tu amigo. La partida inicia al entrar." :
       mode === "joining" ? "Conectando con el anfitrión…" :
+      mode === "bot" ? "La partida empieza en un instante." :
       "Te emparejaremos con el siguiente jugador.";
     if (msg.code) {
       state.roomCode = msg.code;
@@ -1072,6 +1092,27 @@
 
   function anyModalOpen() {
     return $$(".modal").some((m) => !m.hidden);
+  }
+
+  // --------------------------------------------------------------------- //
+  // Contra la máquina
+  // --------------------------------------------------------------------- //
+
+  function openBotModal() {
+    $$("#bot-level button").forEach((button) => {
+      button.classList.toggle("active", button.dataset.level === state.botLevel);
+    });
+    $$("#bot-color button").forEach((button) => {
+      button.classList.toggle("active", button.dataset.color === state.botColor);
+    });
+    openModal("bot");
+  }
+
+  function startBotGame() {
+    if (!send({ type: "play_bot", level: state.botLevel, color: state.botColor })) return;
+    closeModal("bot");
+    showLobby({ mode: "bot" });
+    vibrate(15);
   }
 
   // --------------------------------------------------------------------- //
@@ -1273,6 +1314,27 @@
       setTimeout(() => el.joinCode.focus(), 60);
     });
 
+    // Contra la máquina
+    el.btnBot.addEventListener("click", openBotModal);
+    el.btnLobbyBot.addEventListener("click", openBotModal);
+    el.btnStartBot.addEventListener("click", startBotGame);
+    $$("#bot-level button").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.botLevel = button.dataset.level || "normal";
+        $$("#bot-level button").forEach((other) => {
+          other.classList.toggle("active", other === button);
+        });
+      });
+    });
+    $$("#bot-color button").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.botColor = button.dataset.color || "random";
+        $$("#bot-color button").forEach((other) => {
+          other.classList.toggle("active", other === button);
+        });
+      });
+    });
+
     // Sala
     el.btnCancelQueue.addEventListener("click", () => {
       send({ type: "cancel_queue" });
@@ -1467,12 +1529,15 @@
     const params = new URLSearchParams(location.search);
     const room = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
     const quick = params.get("quick") === "1" || params.get("action") === "quick";
+    const bot = params.get("bot") === "1" || params.get("action") === "bot";
     if (room.length === 5) {
       state.pendingAction = { type: "room", code: room };
     } else if (quick) {
       state.pendingAction = { type: "quick" };
+    } else if (bot) {
+      state.pendingAction = { type: "bot" };
     }
-    if (room || quick) {
+    if (room || quick || bot) {
       history.replaceState(null, "", location.pathname);
     }
   }

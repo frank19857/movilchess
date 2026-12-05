@@ -66,7 +66,7 @@
       "net-banner", "net-banner-text", "conn-dot", "conn-text", "input-name", "home-avatar",
       "btn-server", "server-label", "server-url", "server-error", "btn-save-server", "app-platform",
       "name-check", "btn-sound", "btn-quick", "btn-create", "btn-join",
-      "btn-bot", "btn-lobby-bot", "modal-bot", "bot-level", "bot-color", "btn-start-bot",
+      "btn-bot", "btn-lobby-bot", "btn-lobby-bot-top", "modal-bot", "bot-level", "bot-color", "btn-start-bot",
       "section-chat",
       "btn-show-qr", "home-qr", "app-version", "online-count",
       "presence", "presence-count", "presence-list",
@@ -1317,6 +1317,7 @@
     // Contra la máquina
     el.btnBot.addEventListener("click", openBotModal);
     el.btnLobbyBot.addEventListener("click", openBotModal);
+    el.btnLobbyBotTop.addEventListener("click", openBotModal);
     el.btnStartBot.addEventListener("click", startBotGame);
     $$("#bot-level button").forEach((button) => {
       button.addEventListener("click", () => {

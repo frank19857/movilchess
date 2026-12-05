@@ -1,7 +1,7 @@
 /* MovilChess · service worker
    App shell offline + actualización en segundo plano. */
 
-const VERSION = "movilchess-v6";
+const VERSION = "movilchess-v7";
 const SHELL_CACHE = `${VERSION}-shell`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 

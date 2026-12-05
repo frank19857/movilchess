@@ -660,6 +660,18 @@ body::before {
 .lobby-bot:hover { border-color: rgba(242, 189, 92, 0.6); }
 .lobby-bot .ic { width: 18px; height: 18px; }
 
+.lobby-top-bot {
+  color: var(--gold);
+  border-color: rgba(242, 189, 92, 0.3);
+  background: rgba(242, 189, 92, 0.08);
+}
+
+.lobby-top-bot:hover {
+  color: var(--gold);
+  border-color: rgba(242, 189, 92, 0.55);
+  background: rgba(242, 189, 92, 0.14);
+}
+
 /* ============================== JUEGO ============================== */
 
 #view-game { background: transparent; }
